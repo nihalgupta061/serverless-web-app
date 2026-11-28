@@ -1,0 +1,6 @@
+// scripts/publish-frontend.ps1 generates web/config.js from CloudFormation outputs.
+window.APP_CONFIG = {
+  apiBaseUrl: "https://replace-with-api-id.execute-api.region.amazonaws.com/prod",
+  cognitoDomain: "https://replace-with-domain-prefix.auth.region.amazoncognito.com",
+  clientId: "replace-with-user-pool-client-id",
+};

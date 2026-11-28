@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0d1b2a">
+    <title>My Items | Serverless</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/config.js"></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="My Items home">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>My Items</span>
+        </a>
+        <div class="session-actions">
+          <span id="session-status" class="session-status">Signed out</span>
+          <button id="login-button" class="button button-secondary" type="button">Sign in</button>
+          <button id="logout-button" class="button button-secondary" type="button" hidden>Sign out</button>
+        </div>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">SERVERLESS WEB APP</p>
+        <h1>Your notes, under your account.</h1>
+        <p class="intro-copy">A small example of a private API backed by Cognito, Lambda and DynamoDB.</p>
+      </section>
+
+      <section id="app-panel" class="panel" aria-labelledby="items-heading" hidden>
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">YOUR COLLECTION</p>
+            <h2 id="items-heading">Items</h2>
+          </div>
+          <button id="refresh-button" class="button button-quiet" type="button">Refresh</button>
+        </div>
+
+        <form id="item-form" class="item-form">
+          <label for="title">Title</label>
+          <input id="title" name="title" maxlength="120" autocomplete="off" required>
+          <label for="description">Description <span class="muted">(optional)</span></label>
+          <textarea id="description" name="description" maxlength="2000" rows="3"></textarea>
+          <div class="form-footer">
+            <p id="form-message" class="message" role="status" aria-live="polite"></p>
+            <button id="save-button" class="button button-primary" type="submit">Add item</button>
+          </div>
+        </form>
+
+        <div id="items-list" class="items-list" aria-live="polite"></div>
+        <button id="load-more-button" class="button button-quiet load-more" type="button" hidden>Load more</button>
+      </section>
+
+      <section id="signed-out-panel" class="signed-out panel">
+        <div class="lock-icon" aria-hidden="true">↗</div>
+        <h2>Sign in to continue</h2>
+        <p>Your account can only read and change its own items.</p>
+        <button id="sign-in-cta" class="button button-primary" type="button">Continue with secure sign-in</button>
+      </section>
+
+      <p id="global-message" class="global-message" role="status" aria-live="polite"></p>
+      <footer>
+        <span>Identity: Cognito JWT</span>
+        <span>Storage: DynamoDB</span>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1a2733;
+  background: #f3f6f8;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; min-width: 320px; }
+
+.shell { max-width: 920px; margin: 0 auto; padding: 28px 24px 48px; }
+.topbar, .session-actions, .panel-heading, .form-footer, footer { display: flex; align-items: center; }
+.topbar, .panel-heading, .form-footer, footer { justify-content: space-between; }
+.topbar { padding-bottom: 22px; border-bottom: 1px solid #dfe6ea; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 750; letter-spacing: -.02em; }
+.brand-mark { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; color: white; background: #0e7490; font-weight: 800; }
+.session-actions { gap: 12px; }
+.session-status, .muted { color: #687986; font-size: .88rem; }
+.intro { padding: 56px 0 30px; }
+.eyebrow { margin: 0 0 10px; color: #0e7490; font-size: .72rem; font-weight: 800; letter-spacing: .14em; }
+h1, h2, p { margin-top: 0; }
+h1 { max-width: 680px; margin-bottom: 12px; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.04; letter-spacing: -.055em; }
+.intro-copy { max-width: 600px; margin-bottom: 0; color: #5a6b77; font-size: 1.05rem; line-height: 1.6; }
+.panel { padding: 28px; border: 1px solid #dfe6ea; border-radius: 18px; background: white; box-shadow: 0 10px 32px rgb(18 43 58 / 5%); }
+.panel-heading { margin-bottom: 24px; }
+.panel-heading h2, .signed-out h2 { margin-bottom: 0; font-size: 1.45rem; letter-spacing: -.03em; }
+.button { min-height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; transition: transform .15s ease, background .15s ease; }
+.button:hover { transform: translateY(-1px); }
+.button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 2px; }
+.button-primary { color: white; background: #0e7490; }
+.button-primary:hover { background: #0b6078; }
+.button-secondary, .button-quiet { color: #334956; border-color: #d5dfe5; background: white; }
+.button-secondary:hover, .button-quiet:hover { background: #f3f7f9; }
+.item-form { display: grid; gap: 9px; padding: 20px; border-radius: 14px; background: #f6f9fa; }
+label { margin-top: 4px; color: #314551; font-size: .86rem; font-weight: 700; }
+input, textarea { width: 100%; padding: 11px 12px; border: 1px solid #d3dee4; border-radius: 9px; color: #1a2733; background: white; font: inherit; }
+textarea { resize: vertical; }
+.form-footer { align-items: center; gap: 16px; margin-top: 5px; }
+.message, .global-message { min-height: 1.25em; margin: 0; color: #9f3e27; font-size: .88rem; }
+.items-list { display: grid; gap: 12px; margin-top: 20px; }
+.item-card { display: flex; justify-content: space-between; gap: 20px; padding: 17px 18px; border: 1px solid #e0e7eb; border-radius: 12px; }
+.item-card h3 { margin: 0 0 6px; font-size: 1rem; }
+.item-card p { margin: 0; color: #687986; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.item-card time { display: block; margin-top: 10px; color: #88969f; font-size: .75rem; }
+.item-controls { display: flex; flex: 0 0 auto; align-items: flex-start; gap: 8px; }
+.small-button { min-height: 34px; padding: 0 10px; border: 1px solid #d7e0e4; border-radius: 8px; color: #405560; background: white; font: inherit; font-size: .8rem; font-weight: 650; cursor: pointer; }
+.small-button:hover { background: #f3f7f9; }
+.small-button-danger { color: #aa3c32; }
+.empty-state { padding: 22px 12px; color: #71818b; text-align: center; }
+.load-more { display: block; margin: 18px auto 0; }
+.signed-out { text-align: center; padding: 40px 24px; }
+.signed-out p { margin: 10px 0 22px; color: #687986; }
+.lock-icon { display: grid; width: 46px; height: 46px; margin: 0 auto 16px; place-items: center; border-radius: 15px; color: #0e7490; background: #e2f5f7; font-size: 1.3rem; font-weight: 800; }
+.global-message { margin-top: 12px; text-align: center; }
+footer { margin-top: 36px; color: #86939b; font-size: .76rem; }
+[hidden] { display: none !important; }
+
+@media (max-width: 600px) {
+  .shell { padding: 18px 16px 32px; }
+  .intro { padding: 40px 0 24px; }
+  .panel { padding: 18px; }
+  .session-status { display: none; }
+  .item-card { flex-direction: column; gap: 12px; }
+  .item-controls { justify-content: flex-end; }
+  footer { gap: 12px; flex-wrap: wrap; }
+}

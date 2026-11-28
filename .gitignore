@@ -1,0 +1,9 @@
+# Generated after `sam deploy` by scripts/publish-frontend.ps1
+web/config.js
+samconfig.toml
+
+# Local SAM build output
+.aws-sam/
+__pycache__/
+*.py[cod]
+.venv/
