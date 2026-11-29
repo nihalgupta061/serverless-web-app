@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import re
+import time
 from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
@@ -43,6 +44,14 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def _new_item_id() -> str:
+    """32 hex characters: creation time in milliseconds, then random.
+
+    The sort key therefore orders a user's items by creation time.
+    """
+    return f"{time.time_ns() // 1_000_000:012x}{uuid4().hex[12:]}"
+
+
 def _owner_id(event: dict[str, Any]) -> str:
     """Only accept a subject inserted by API Gateway's validated JWT authorizer."""
     try:
@@ -69,7 +78,7 @@ def _parse_body(event: dict[str, Any]) -> dict[str, Any]:
         if len(raw) > MAX_BODY_BYTES:
             raise BadRequest("Request body is too large.")
         value = json.loads(raw)
-    except (UnicodeEncodeError, UnicodeDecodeError, binascii.Error, json.JSONDecodeError) as exc:
+    except (UnicodeEncodeError, UnicodeDecodeError, binascii.Error, json.JSONDecodeError, RecursionError) as exc:
         raise BadRequest("Request body must be valid JSON.") from exc
     if not isinstance(value, dict):
         raise BadRequest("Request body must be a JSON object.")
@@ -86,6 +95,11 @@ def _validated_fields(body: dict[str, Any]) -> tuple[str, str]:
         raise BadRequest("title must be a string.")
     if not isinstance(description, str):
         raise BadRequest("description must be a string.")
+    try:
+        # JSON can carry unpaired surrogates, which DynamoDB cannot store.
+        (title + description).encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise BadRequest("title and description must be valid Unicode text.") from exc
     title = title.strip()
     description = description.strip()
     if not title or len(title) > MAX_TITLE_LENGTH:
@@ -169,7 +183,7 @@ def _handle(event: dict[str, Any]) -> dict[str, Any]:
     if method == "POST" and not path_parameters.get("itemId"):
         title, description = _validated_fields(_parse_body(event))
         now = _now()
-        item_id = uuid4().hex
+        item_id = _new_item_id()
         item = {
             "PK": f"USER#{owner_id}",
             "SK": f"ITEM#{item_id}",
