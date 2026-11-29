@@ -28,6 +28,10 @@ Parameters:
     Type: String
     Default: 'true'
     AllowedValues: ['true', 'false']
+  UserPoolDeletionProtection:
+    Type: String
+    Default: ACTIVE
+    AllowedValues: [ACTIVE, INACTIVE]
 
 Conditions:
   HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, '']]
@@ -44,7 +48,8 @@ Globals:
 Resources:
   ItemsTable:
     Type: AWS::DynamoDB::Table
-    DeletionPolicy: Retain
+    # Retained when the stack is deleted, but removed if the stack's creation rolls back.
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub '${ProjectName}-items'
@@ -65,19 +70,22 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
       Tags:
-        Project: !Ref ProjectName
-        DataClassification: user-content
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: DataClassification
+          Value: user-content
 
   UserPool:
     Type: AWS::Cognito::UserPool
     Properties:
       UserPoolName: !Sub '${ProjectName}-users'
-      DeletionProtection: ACTIVE
+      DeletionProtection: !Ref UserPoolDeletionProtection
       AdminCreateUserConfig:
         AllowAdminCreateUserOnly: true
       AutoVerifiedAttributes: [email]
       UsernameAttributes: [email]
       MfaConfiguration: OPTIONAL
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
       Policies:
         PasswordPolicy:
           MinimumLength: 12
@@ -146,6 +154,7 @@ Resources:
               form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;
               connect-src 'self' https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com
               https://*.execute-api.${AWS::Region}.amazonaws.com
+            Override: true
           ContentTypeOptions:
             Override: true
           FrameOptions:
@@ -195,9 +204,9 @@ Resources:
         Restrictions:
           GeoRestriction:
             RestrictionType: none
-        Tags:
-          - Key: Project
-            Value: !Ref ProjectName
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
 
   FrontendBucketPolicy:
     Type: AWS::S3::BucketPolicy
