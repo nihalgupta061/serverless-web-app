@@ -2,6 +2,28 @@
 
 A small, multi-user notes app built with an AWS SAM backend and a static browser frontend. The HTTP API requires Cognito-issued JWTs. Lambda derives the owner from API Gateway's verified `sub` claim, and every DynamoDB key is scoped to that owner.
 
+## See it work
+
+No AWS account is needed. With Python 3.12:
+
+```bash
+pip install -r requirements-dev.txt
+python scripts/local.py
+```
+
+Open <http://localhost:8080>, pick a demo user, and create, edit and delete notes. Sign out and pick the other user to see that notes are private to each account.
+
+![The notes app running locally, with one note being edited](docs/local-demo.png)
+
+*Running locally. The frontend and Lambda handler are the project code. Sign-in, API Gateway and DynamoDB are stand-ins on your computer, so this is not evidence of an AWS deployment.*
+
+| Part of the project | Where | Checked by |
+| --- | --- | --- |
+| Lambda request handling and per-user data | `src/app.py` | handler tests and browser tests, with in-memory DynamoDB |
+| API Gateway sign-in on every route | `template.yaml` | template test and `cfn-lint` |
+| IAM access limited to the one table | `template.yaml` | template test |
+| CloudWatch logs, alarms and dashboard | `template.yaml` | `cfn-lint` only |
+
 ## What is included
 
 - Amazon Cognito user pool and managed login using OAuth authorization code flow with PKCE.
@@ -70,7 +92,9 @@ The static app uses the Cognito hosted login page and exchanges the authorizatio
 
 ## Local development
 
-For a local static preview after deployment, first run the publish script to generate `web/config.js`, then serve the `web/` directory from `http://localhost:8080` (for example, `python -m http.server 8080 --directory web`). The local origin is included in the API CORS and Cognito callback allow-lists. The API and AWS resources remain remote.
+`python scripts/local.py` (above) serves `web/` and runs `src/app.py` without AWS. Use `--port` to change the port. Data is lost when it stops.
+
+To use the local frontend against a deployed API instead, run the publish script to generate `web/config.js`, then serve `web/` on `http://localhost:8080` with `python -m http.server 8080 --directory web`. That origin is in the API CORS and Cognito callback allow-lists.
 
 ## Tests
 
@@ -79,7 +103,15 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The tests call the handler against [moto](https://github.com/getmoto/moto), an in-memory DynamoDB stand-in, including checks that one user cannot read, change or delete another user's item. They also run `cfn-lint` on the template. API Gateway, Cognito and IAM are not exercised.
+The tests call the handler against [moto](https://github.com/getmoto/moto), an in-memory DynamoDB stand-in, including checks that one user cannot read, change or delete another user's item. They also run `cfn-lint` and check the template's sign-in and IAM settings. Real API Gateway, Cognito and IAM behaviour is not exercised.
+
+The browser tests drive the local app in Chromium and are skipped unless Playwright is installed:
+
+```bash
+pip install -r requirements-e2e.txt
+python -m playwright install chromium
+python -m pytest -q tests/test_browser.py
+```
 
 ## Operations and cleanup
 
