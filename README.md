@@ -27,7 +27,7 @@ Each item has the following DynamoDB shape:
 | Key/attribute | Meaning |
 | --- | --- |
 | `PK` | `USER#<Cognito sub>`; isolates every user's partition |
-| `SK` | `ITEM#<32-char UUID>`; sorts items within the owner partition |
+| `SK` | `ITEM#<32 hex characters>`; creation time in milliseconds, then random, so items sort by age |
 | `itemId` | Public item identifier returned by the API |
 | `title`, `description` | User-provided text |
 | `createdAt`, `updatedAt` | UTC timestamps |
@@ -40,7 +40,7 @@ All routes require a valid Cognito access token in `Authorization: Bearer <token
 
 | Method | Route | Result |
 | --- | --- | --- |
-| `GET` | `/items` | List up to 50 of the signed-in user's items; returns `nextToken` when another page exists |
+| `GET` | `/items` | List up to 50 of the signed-in user's items, newest first; returns `nextToken` when another page exists |
 | `POST` | `/items` | Create an item from `{ "title": "..." }`, optionally including `description` |
 | `GET` | `/items/{itemId}` | Read one of the signed-in user's items |
 | `PUT` | `/items/{itemId}` | Replace `title` and `description` |
@@ -53,7 +53,7 @@ All routes require a valid Cognito access token in `Authorization: Bearer <token
 Prerequisites: AWS CLI v2, AWS SAM CLI, Python 3.12, and an AWS profile with permission to create the listed services and IAM roles. Use a non-production account first; this stack creates billable resources including a CloudFront distribution and a Cognito domain.
 
 1. From this project directory, run `sam build`.
-2. Deploy interactively with `sam deploy --guided`. Choose a stack name, region, a globally unique `CognitoDomainPrefix`, and optionally `AlarmEmail`. Keep table deletion protection enabled for normal use. SAM will ask for the required IAM capability and store the chosen defaults in `samconfig.toml`; do not commit account-specific configuration.
+2. Deploy interactively with `sam deploy --guided`. Choose a stack name, region, a globally unique `CognitoDomainPrefix`, and optionally `AlarmEmail`. For a first deployment, answer `false` for `EnableTableDeletionProtection` and `INACTIVE` for `UserPoolDeletionProtection`: deletion protection also stops CloudFormation from cleaning up if stack creation fails. After the stack is created, deploy again with `true` and `ACTIVE`. SAM will ask for the required IAM capability and store the chosen defaults in `samconfig.toml`; do not commit account-specific configuration.
 3. If you provided `AlarmEmail`, confirm the AWS SNS subscription from the inbox before expecting alarm notifications.
 4. Publish the frontend from PowerShell:
 
@@ -72,13 +72,22 @@ The static app uses the Cognito hosted login page and exchanges the authorizatio
 
 For a local static preview after deployment, first run the publish script to generate `web/config.js`, then serve the `web/` directory from `http://localhost:8080` (for example, `python -m http.server 8080 --directory web`). The local origin is included in the API CORS and Cognito callback allow-lists. The API and AWS resources remain remote.
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The tests call the handler against [moto](https://github.com/getmoto/moto), an in-memory DynamoDB stand-in, including checks that one user cannot read, change or delete another user's item. They also run `cfn-lint` on the template. API Gateway, Cognito and IAM are not exercised.
+
 ## Operations and cleanup
 
 - CloudWatch retains API and Lambda logs for the configured 30-day default. The dashboard includes API request/5xx counts, Lambda errors/duration, and DynamoDB throttles. Alarms notify the optional SNS topic.
 - DynamoDB is pay-per-request and has point-in-time recovery enabled. DynamoDB deletion protection and the CloudFormation retain policy are deliberate safeguards; retain the table or remove those protections only after deciding how to preserve its data.
 - S3 versioning is on, with noncurrent frontend versions expired after 30 days. The frontend contains no user data; user records stay in DynamoDB.
-- Before deleting the stack, set the table deletion-protection parameter to `false` in a stack update, and set the user pool's deletion protection to `Inactive` in the Cognito console. The table has a retain policy, so CloudFormation leaves it behind after stack removal; delete that retained table separately only if its data is no longer needed. Empty the frontend bucket (`aws s3 rm s3://<bucket-name> --recursive`) before deleting the stack. CloudFront distribution deletion can take several minutes.
-- The optional Cognito MFA mode is `OPTIONAL`; enable and require MFA before using this pattern for sensitive production data. Apply account-level AWS budgets and review regional service pricing before deployment.
+- Before deleting the stack, update it with `EnableTableDeletionProtection=false` and `UserPoolDeletionProtection=INACTIVE`. The table is retained on stack deletion, so CloudFormation leaves it behind after stack removal; delete that retained table separately only if its data is no longer needed. Empty the frontend bucket (`aws s3 rm s3://<bucket-name> --recursive`) before deleting the stack. CloudFront distribution deletion can take several minutes.
+- Cognito MFA is `OPTIONAL` with authenticator-app (TOTP) codes. Require it (`ON`) before using this pattern for sensitive production data. Apply account-level AWS budgets and review regional service pricing before deployment.
 
 ## Deliberate limits and remaining production work
 
