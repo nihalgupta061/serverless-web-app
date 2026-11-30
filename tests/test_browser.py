@@ -75,3 +75,28 @@ def test_each_user_sees_only_their_own_items(page):
 
     expect(page.get_by_text("No items yet.")).to_be_visible()
     expect(page.get_by_text("Alice's note")).to_have_count(0)
+
+
+def test_deleting_the_item_being_edited_returns_the_form_to_adding(page):
+    sign_in(page, "alice")
+    add(page, "Old note")
+    card(page, "Old note").get_by_role("button", name="Edit").click()
+
+    card(page, "Old note").get_by_role("button", name="Delete").click()
+    expect(page.get_by_text("No items yet.")).to_be_visible()
+
+    expect(page.get_by_label("Title")).to_have_value("")
+    add(page, "New note")
+
+
+def test_an_edit_can_be_cancelled(page):
+    sign_in(page, "alice")
+    add(page, "Keep me")
+    card(page, "Keep me").get_by_role("button", name="Edit").click()
+    page.get_by_label("Title").fill("Changed my mind")
+
+    page.get_by_role("button", name="Cancel").click()
+
+    add(page, "Second note")
+    expect(card(page, "Keep me")).to_be_visible()
+    expect(page.get_by_role("button", name="Cancel")).to_be_hidden()
