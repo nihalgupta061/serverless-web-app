@@ -36,3 +36,22 @@ def test_user_pool_protection_is_on_by_default_and_can_be_changed(template):
 
     assert value == {"Ref": "UserPoolDeletionProtection"}
     assert template["Parameters"]["UserPoolDeletionProtection"]["Default"] == "ACTIVE"
+
+
+def test_every_api_route_requires_sign_in(template):
+    resources = template["Resources"]
+    routes = resources["ItemsFunction"]["Properties"]["Events"].values()
+
+    assert resources["ServerlessApi"]["Properties"]["Auth"]["DefaultAuthorizer"] == "CognitoJwtAuthorizer"
+    assert len(routes) == 5
+    assert not [route for route in routes if "Auth" in route["Properties"]]
+
+
+def test_function_can_only_read_and_write_its_own_table(template):
+    [policy] = template["Resources"]["ItemsFunction"]["Properties"]["Policies"]
+    [statement] = policy["Statement"]
+
+    assert statement["Resource"] == {"Fn::GetAtt": ["ItemsTable", "Arn"]}
+    assert sorted(statement["Action"]) == [
+        f"dynamodb:{name}" for name in ("DeleteItem", "GetItem", "PutItem", "Query", "UpdateItem")
+    ]
