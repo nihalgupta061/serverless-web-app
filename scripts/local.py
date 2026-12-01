@@ -173,8 +173,11 @@ class RequestHandler(BaseHTTPRequestHandler):
 @contextmanager
 def local_server(port: int = 0):
     """Yield a server backed by an empty in-memory table."""
-    # Dummy credentials replace any real ones, so nothing here can reach AWS.
+    # Dummy credentials and no config files: nothing here can reach AWS, and a
+    # stale profile or custom endpoint on this computer is ignored.
     overrides = {
+        "AWS_CONFIG_FILE": os.devnull,
+        "AWS_SHARED_CREDENTIALS_FILE": os.devnull,
         "AWS_ACCESS_KEY_ID": "local",
         "AWS_SECRET_ACCESS_KEY": "local",
         "AWS_SESSION_TOKEN": "local",
@@ -182,7 +185,8 @@ def local_server(port: int = 0):
         "TABLE_NAME": TABLE_NAME,
     }
     saved = dict(os.environ)
-    os.environ.pop("AWS_PROFILE", None)
+    for name in [name for name in os.environ if name.startswith("AWS_")]:
+        del os.environ[name]
     os.environ.update(overrides)
     try:
         with mock_aws():
