@@ -19,6 +19,7 @@
     refresh: $("refresh-button"),
     loadMore: $("load-more-button"),
     save: $("save-button"),
+    cancel: $("cancel-button"),
   };
   const accessTokenKey = "serverless-items.access-token";
   const verifierKey = "serverless-items.pkce-verifier";
@@ -118,6 +119,19 @@
     return payload;
   }
 
+  // The form either adds a new item or edits the one named by editingId.
+  function setEditing(item) {
+    editingId = item ? item.id : null;
+    elements.form.reset();
+    elements.formMessage.textContent = "";
+    if (item) {
+      elements.title.value = item.title;
+      elements.description.value = item.description;
+    }
+    elements.save.textContent = item ? "Save changes" : "Add item";
+    elements.cancel.hidden = !item;
+  }
+
   function makeItemCard(item) {
     const card = document.createElement("article");
     card.className = "item-card";
@@ -138,10 +152,7 @@
     edit.type = "button";
     edit.textContent = "Edit";
     edit.addEventListener("click", () => {
-      editingId = item.id;
-      elements.title.value = item.title;
-      elements.description.value = item.description;
-      elements.save.textContent = "Save changes";
+      setEditing(item);
       elements.title.focus();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -153,6 +164,7 @@
       remove.disabled = true;
       try {
         await api(`/items/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+        if (editingId === item.id) setEditing(null);
         await loadItems();
       } catch (error) {
         elements.globalMessage.textContent = error.message;
@@ -198,9 +210,7 @@
         method: editingId ? "PUT" : "POST",
         body,
       });
-      editingId = null;
-      elements.form.reset();
-      elements.save.textContent = "Add item";
+      setEditing(null);
       await loadItems();
     } catch (error) {
       elements.formMessage.textContent = error.message;
@@ -241,6 +251,7 @@
   elements.signInCta.addEventListener("click", signIn);
   elements.logout.addEventListener("click", signOut);
   elements.form.addEventListener("submit", saveItem);
+  elements.cancel.addEventListener("click", () => setEditing(null));
   elements.refresh.addEventListener("click", () => loadItems());
   elements.loadMore.addEventListener("click", () => loadItems(true));
   initialize();

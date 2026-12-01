@@ -45,7 +45,10 @@
           <textarea id="description" name="description" maxlength="2000" rows="3"></textarea>
           <div class="form-footer">
             <p id="form-message" class="message" role="status" aria-live="polite"></p>
-            <button id="save-button" class="button button-primary" type="submit">Add item</button>
+            <div class="form-actions">
+              <button id="cancel-button" class="button button-quiet" type="button" hidden>Cancel</button>
+              <button id="save-button" class="button button-primary" type="submit">Add item</button>
+            </div>
           </div>
         </form>
 
