@@ -78,7 +78,11 @@ def _parse_body(event: dict[str, Any]) -> dict[str, Any]:
         if len(raw) > MAX_BODY_BYTES:
             raise BadRequest("Request body is too large.")
         value = json.loads(raw)
-    except (UnicodeEncodeError, UnicodeDecodeError, binascii.Error, json.JSONDecodeError, RecursionError) as exc:
+    except BadRequest:
+        raise
+    except (ValueError, RecursionError) as exc:
+        # ValueError covers bad Unicode, bad base64, bad JSON and Python's limit on
+        # very long integers, which is not a JSONDecodeError.
         raise BadRequest("Request body must be valid JSON.") from exc
     if not isinstance(value, dict):
         raise BadRequest("Request body must be a JSON object.")

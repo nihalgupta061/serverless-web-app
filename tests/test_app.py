@@ -100,8 +100,31 @@ def test_items_are_listed_newest_first_across_pages(call):
         '{"title": "\\ud800"}',
         '{"title": "ok", "description": "\\udfff"}',
         '{"title": "ok", "owner": "mallory"}',
+        '{"title": ' + "1" * 5_000 + "}",
     ],
-    ids=["truncated", "not-an-object", "deeply-nested", "surrogate-title", "surrogate-description", "unknown-field"],
+    ids=[
+        "truncated",
+        "not-an-object",
+        "deeply-nested",
+        "surrogate-title",
+        "surrogate-description",
+        "unknown-field",
+        "huge-integer",
+    ],
 )
 def test_bad_bodies_are_client_errors(call, body):
     assert call("POST", body=body)[0] == 400
+
+
+def test_a_huge_integer_in_an_update_is_a_client_error(call):
+    item = create(call, "keep")
+
+    assert call("PUT", item=item, body='{"title": "ok", "count": ' + "1" * 5_000 + "}")[0] == 400
+    assert call("GET", item=item)[1]["item"]["title"] == "keep"
+
+
+def test_an_oversized_body_is_reported_as_too_large(call):
+    status, payload = call("POST", body='{"title": "' + "a" * 20_000 + '"}')
+
+    assert status == 400
+    assert "too large" in payload["message"]
