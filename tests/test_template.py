@@ -277,3 +277,12 @@ def test_the_dashboard_is_valid_json_and_watches_the_api_function_and_table_in_t
         ("AWS/DynamoDB", "WriteThrottleEvents", "ItemsTable"),
     }
     assert template["Outputs"]["DashboardName"]["Value"] == props(template, "OperationsDashboard")["DashboardName"]
+
+
+def test_the_template_does_not_set_a_tls_floor_that_cloudfront_ignores(template):
+    # With the *.cloudfront.net certificate, AWS ignores MinimumProtocolVersion and uses TLSv1.
+    # A line that looks like "TLS 1.2 minimum" would say something the stack does not do.
+    certificate = props(template, "FrontendDistribution")["DistributionConfig"]["ViewerCertificate"]
+
+    if certificate.get("CloudFrontDefaultCertificate"):
+        assert "MinimumProtocolVersion" not in certificate
