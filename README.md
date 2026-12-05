@@ -125,7 +125,7 @@ python -m pytest -q tests/test_browser.py
 
 ## Deliberate limits and remaining production work
 
-- This repository is an API-backed notes demonstration, not a regulated-data design. It does not include custom domains, WAF, a multi-region failover plan, organization-level account controls, or a production user lifecycle workflow. The Content Security Policy permits API Gateway endpoints in the selected Region; the JWT authorizer and owner-scoped data access still enforce API access.
+- This repository is an API-backed notes demonstration, not a regulated-data design. It does not include custom domains, WAF, a multi-region failover plan, organization-level account controls, or a production user lifecycle workflow. The site uses CloudFront's own `*.cloudfront.net` certificate, for which CloudFront accepts TLS 1.0 and later; requiring TLS 1.2 needs a custom domain with an ACM certificate. The Content Security Policy permits API Gateway endpoints in the selected Region; the JWT authorizer and owner-scoped data access still enforce API access.
 - The browser client is a compact demonstration. Add a supported frontend build/dependency workflow and accessibility review before product use.
 - CloudWatch alarms notify on the first API 5xx or Lambda error in a one-minute period; tune thresholds and escalation policies for a real service.
 - No AWS account, region, Cognito domain prefix, alarm email, deployed endpoint, or live verification evidence is supplied. Those values remain deployment-time inputs.

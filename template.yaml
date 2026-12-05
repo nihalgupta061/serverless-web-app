@@ -199,8 +199,9 @@ Resources:
           MaxTTL: 86400
           ResponseHeadersPolicyId: !Ref FrontendSecurityHeaders
         ViewerCertificate:
+          # With this default certificate CloudFront fixes the policy at TLSv1. A TLS 1.2 minimum
+          # needs a custom domain and an ACM certificate.
           CloudFrontDefaultCertificate: true
-          MinimumProtocolVersion: TLSv1.2_2021
         Restrictions:
           GeoRestriction:
             RestrictionType: none
