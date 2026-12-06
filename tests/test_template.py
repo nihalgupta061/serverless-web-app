@@ -120,11 +120,24 @@ def test_cloudfront_reads_the_bucket_through_origin_access_control_and_redirects
 
 def test_browser_security_headers_are_set_and_cannot_be_overridden_by_the_origin(template):
     headers = props(template, "FrontendSecurityHeaders")["ResponseHeadersPolicyConfig"]["SecurityHeadersConfig"]
-    policy = " ".join(sub(headers["ContentSecurityPolicy"]["ContentSecurityPolicy"]).split())
+    text = " ".join(sub(headers["ContentSecurityPolicy"]["ContentSecurityPolicy"]).split())
+    directives = {name: sources for name, *sources in (part.split() for part in text.split(";") if part.strip())}
 
-    for directive in ("default-src 'self'", "script-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'none'"):
-        assert directive in policy
-    assert "'unsafe-inline'" not in policy and "'unsafe-eval'" not in policy
+    assert directives == {
+        "default-src": ["'self'"],
+        "base-uri": ["'none'"],
+        "object-src": ["'none'"],
+        "frame-ancestors": ["'none'"],
+        "form-action": ["'self'"],
+        "script-src": ["'self'"],
+        "style-src": ["'self'"],
+        "img-src": ["'self'", "data:"],
+        "connect-src": [
+            "'self'",
+            "https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com",
+            "https://*.execute-api.${AWS::Region}.amazonaws.com",
+        ],
+    }
     assert headers["FrameOptions"]["FrameOption"] == "DENY"
     assert headers["StrictTransportSecurity"]["AccessControlMaxAgeSec"] >= 31536000
     assert headers["StrictTransportSecurity"]["IncludeSubdomains"] is True
@@ -259,23 +272,27 @@ def test_the_alarm_topic_gets_the_email_subscription_only_when_an_address_is_giv
     subscription = template["Resources"]["AlarmEmailSubscription"]
 
     assert subscription["Condition"] == "HasAlarmEmail"
+    assert template["Conditions"]["HasAlarmEmail"] == {"Fn::Not": [{"Fn::Equals": [{"Ref": "AlarmEmail"}, ""]}]}
     assert subscription["Properties"] == {"Protocol": "email", "Endpoint": {"Ref": "AlarmEmail"}, "TopicArn": {"Ref": "AlarmTopic"}}
     assert template["Parameters"]["AlarmEmail"]["Default"] == ""
 
 
 def test_the_dashboard_is_valid_json_and_watches_the_api_function_and_table_in_this_stack(template):
     body = sub(props(template, "OperationsDashboard")["DashboardBody"])
-    widgets = json.loads(re.sub(r"\$\{([^}]+)\}", r"\1", body))["widgets"]
-    series = [metric for widget in widgets for metric in widget["properties"]["metrics"]]
+    # Keep each ${Name} visible as @@Name@@, so a literal name that is not a reference to this stack's resource fails.
+    widgets = json.loads(re.sub(r"\$\{([^}]+)\}", r"@@\1@@", body))["widgets"]
+    series = [tuple(metric[:-1]) for widget in widgets for metric in widget["properties"]["metrics"]]
+    stage = props(template, "ServerlessApi")["StageName"]
 
-    assert {(m[0], m[1], m[3]) for m in series} == {
-        ("AWS/ApiGateway", "Count", "ServerlessApi"),
-        ("AWS/ApiGateway", "5xx", "ServerlessApi"),
-        ("AWS/Lambda", "Errors", "ItemsFunction"),
-        ("AWS/Lambda", "Duration", "ItemsFunction"),
-        ("AWS/DynamoDB", "ReadThrottleEvents", "ItemsTable"),
-        ("AWS/DynamoDB", "WriteThrottleEvents", "ItemsTable"),
-    }
+    assert [widget["properties"]["region"] for widget in widgets] == ["@@AWS::Region@@"] * len(widgets) == ["@@AWS::Region@@"] * 3
+    assert series == [
+        ("AWS/ApiGateway", "Count", "ApiId", "@@ServerlessApi@@", "Stage", stage),
+        ("AWS/ApiGateway", "5xx", "ApiId", "@@ServerlessApi@@", "Stage", stage),
+        ("AWS/Lambda", "Errors", "FunctionName", "@@ItemsFunction@@"),
+        ("AWS/Lambda", "Duration", "FunctionName", "@@ItemsFunction@@"),
+        ("AWS/DynamoDB", "ReadThrottleEvents", "TableName", "@@ItemsTable@@"),
+        ("AWS/DynamoDB", "WriteThrottleEvents", "TableName", "@@ItemsTable@@"),
+    ]
     assert template["Outputs"]["DashboardName"]["Value"] == props(template, "OperationsDashboard")["DashboardName"]
 
 
