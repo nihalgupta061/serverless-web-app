@@ -22,7 +22,9 @@ Open <http://localhost:8080>, pick a demo user, and create, edit and delete note
 | Lambda request handling and per-user data | `src/app.py` | handler tests and browser tests, with in-memory DynamoDB |
 | API Gateway sign-in on every route | `template.yaml` | template test and `cfn-lint` |
 | IAM access limited to the one table | `template.yaml` | template test |
-| CloudWatch logs, alarms and dashboard | `template.yaml` | `cfn-lint` only |
+| Private encrypted frontend bucket, HTTPS redirect, security headers | `template.yaml` | template test and `cfn-lint` |
+| DynamoDB encryption, recovery and deletion protection | `template.yaml` | template test and `cfn-lint` |
+| CloudWatch logs, alarms and dashboard | `template.yaml` | template test and `cfn-lint` |
 
 ## What is included
 
@@ -103,7 +105,7 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The tests call the handler against [moto](https://github.com/getmoto/moto), an in-memory DynamoDB stand-in, including checks that one user cannot read, change or delete another user's item. They also run `cfn-lint` and check the template's sign-in and IAM settings. Real API Gateway, Cognito and IAM behaviour is not exercised.
+The tests call the handler against [moto](https://github.com/getmoto/moto), an in-memory DynamoDB stand-in, including checks that one user cannot read, change or delete another user's item. They also run `cfn-lint` and read `template.yaml`, and fail if the template stops saying what this README says: sign-in on every route, IAM limited to the table, the private frontend bucket and CloudFront settings, table protections, the CORS list, throttling, alarms and the dashboard. That checks the text of the template, not what AWS does with it. Real API Gateway, Cognito and IAM behaviour is not exercised.
 
 The browser tests drive the local app in Chromium and are skipped unless Playwright is installed:
 
@@ -123,7 +125,7 @@ python -m pytest -q tests/test_browser.py
 
 ## Deliberate limits and remaining production work
 
-- This repository is an API-backed notes demonstration, not a regulated-data design. It does not include custom domains, WAF, a multi-region failover plan, organization-level account controls, or a production user lifecycle workflow. The Content Security Policy permits API Gateway endpoints in the selected Region; the JWT authorizer and owner-scoped data access still enforce API access.
+- This repository is an API-backed notes demonstration, not a regulated-data design. It does not include custom domains, WAF, a multi-region failover plan, organization-level account controls, or a production user lifecycle workflow. The site uses CloudFront's own `*.cloudfront.net` certificate, for which CloudFront accepts TLS 1.0 and later; requiring TLS 1.2 needs a custom domain with an ACM certificate. The Content Security Policy permits API Gateway endpoints in the selected Region; the JWT authorizer and owner-scoped data access still enforce API access.
 - The browser client is a compact demonstration. Add a supported frontend build/dependency workflow and accessibility review before product use.
 - CloudWatch alarms notify on the first API 5xx or Lambda error in a one-minute period; tune thresholds and escalation policies for a real service.
 - No AWS account, region, Cognito domain prefix, alarm email, deployed endpoint, or live verification evidence is supplied. Those values remain deployment-time inputs.
