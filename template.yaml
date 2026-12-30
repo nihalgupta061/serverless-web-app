@@ -266,7 +266,6 @@ Resources:
   ServerlessApi:
     Type: AWS::Serverless::HttpApi
     Properties:
-      Name: !Sub '${ProjectName}-api'
       StageName: prod
       FailOnWarnings: true
       DisableExecuteApiEndpoint: false
@@ -288,6 +287,8 @@ Resources:
         Authorizers:
           CognitoJwtAuthorizer:
             IdentitySource: '$request.header.Authorization'
+            # ID tokens carry no scopes, so requiring one admits access tokens only.
+            AuthorizationScopes: [openid]
             JwtConfiguration:
               issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'
               audience:
