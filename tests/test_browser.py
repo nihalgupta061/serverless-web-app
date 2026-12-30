@@ -30,6 +30,8 @@ def page(url):
         page = browser.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
+        page.accept_dialogs = lambda dialog: dialog.accept()  # "Delete this item?" -> yes
+        page.on("dialog", page.accept_dialogs)
         page.goto(url)
         yield page
         browser.close()
@@ -100,3 +102,25 @@ def test_an_edit_can_be_cancelled(page):
     add(page, "Second note")
     expect(card(page, "Keep me")).to_be_visible()
     expect(page.get_by_role("button", name="Cancel")).to_be_hidden()
+
+
+def test_refreshing_again_before_the_list_arrives_does_not_duplicate_items(page):
+    sign_in(page, "alice")
+    add(page, "Only once")
+
+    # Click in one turn of the event loop, so that no request has finished yet.
+    page.evaluate("() => { for (let i = 0; i < 3; i++) document.getElementById('refresh-button').click(); }")
+    page.wait_for_load_state("networkidle")
+
+    expect(card(page, "Only once")).to_have_count(1)
+
+
+def test_an_item_is_kept_when_the_delete_question_is_declined(page):
+    sign_in(page, "alice")
+    add(page, "Precious")
+    page.remove_listener("dialog", page.accept_dialogs)
+    page.once("dialog", lambda dialog: dialog.dismiss())
+
+    card(page, "Precious").get_by_role("button", name="Delete").click()
+
+    expect(card(page, "Precious")).to_be_visible()
