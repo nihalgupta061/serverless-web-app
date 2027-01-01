@@ -7,10 +7,12 @@ If you change a setting on purpose, change the test and the README together.
 import json
 import pathlib
 import re
+from types import SimpleNamespace
 
 import pytest
 from cfnlint.api import lint_file
 from cfnlint.decode import cfn_yaml
+from samtranslator.translator.transform import transform
 
 TEMPLATE_PATH = pathlib.Path(__file__).resolve().parents[1] / "template.yaml"
 
@@ -24,6 +26,22 @@ def test_cfn_lint_reports_nothing():
     findings = [f"{match.rule.id} line {match.linenumber}: {match.message}" for match in lint_file(TEMPLATE_PATH)]
 
     assert findings == []
+
+
+def test_sam_can_expand_the_template_and_every_route_needs_an_access_token(template, monkeypatch):
+    """cfn-lint accepts templates that SAM refuses to deploy, so run SAM's own transform too."""
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    document = json.loads(json.dumps(template))
+    # What "sam package" does: the local source folder becomes an S3 object.
+    document["Resources"]["ItemsFunction"]["Properties"]["CodeUri"] = "s3://bucket/code.zip"
+    policies = {name: f"arn:aws:iam::aws:policy/{name}" for name in ("AWSLambdaBasicExecutionRole", "AWSXrayWriteOnlyAccess")}
+
+    expanded = transform(document, {}, SimpleNamespace(load=lambda: policies))
+
+    paths = expanded["Resources"]["ServerlessApi"]["Properties"]["Body"]["paths"]
+    routes = [route for methods in paths.values() for route in methods.values()]
+    assert len(routes) == 5
+    assert all(route["security"] == [{"CognitoJwtAuthorizer": ["openid"]}] for route in routes)
 
 
 def test_optional_or_required_mfa_names_a_method(template):
@@ -188,6 +206,7 @@ def test_the_api_checks_tokens_from_this_user_pool_and_this_client(template):
     authorizer = api["Auth"]["Authorizers"]["CognitoJwtAuthorizer"]
 
     assert authorizer["IdentitySource"] == "$request.header.Authorization"
+    assert authorizer["AuthorizationScopes"] == ["openid"]  # refuses ID tokens
     assert authorizer["JwtConfiguration"]["audience"] == [{"Ref": "UserPoolClient"}]
     assert sub(authorizer["JwtConfiguration"]["issuer"]) == "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
 

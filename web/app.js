@@ -26,6 +26,7 @@
   const stateKey = "serverless-items.oauth-state";
   let nextToken = null;
   let editingId = null;
+  let latestLoad = 0;
 
   function randomValue(byteCount) {
     const bytes = new Uint8Array(byteCount);
@@ -161,6 +162,7 @@
     remove.type = "button";
     remove.textContent = "Delete";
     remove.addEventListener("click", async () => {
+      if (!window.confirm(`Delete "${item.title}"? This cannot be undone.`)) return;
       remove.disabled = true;
       try {
         await api(`/items/${encodeURIComponent(item.id)}`, { method: "DELETE" });
@@ -177,14 +179,14 @@
   }
 
   async function loadItems(append = false) {
+    // Only the newest request may draw, or quick clicks would list items twice.
+    const thisLoad = ++latestLoad;
     elements.globalMessage.textContent = "";
-    if (!append) {
-      nextToken = null;
-      elements.list.replaceChildren();
-    }
     const suffix = append && nextToken ? `?nextToken=${encodeURIComponent(nextToken)}` : "";
     try {
       const payload = await api(`/items${suffix}`);
+      if (thisLoad !== latestLoad) return;
+      if (!append) elements.list.replaceChildren();
       if (!append && payload.items.length === 0) {
         const empty = document.createElement("p");
         empty.className = "empty-state";
@@ -196,7 +198,7 @@
       nextToken = payload.nextToken || null;
       elements.loadMore.hidden = !nextToken;
     } catch (error) {
-      elements.globalMessage.textContent = error.message;
+      if (thisLoad === latestLoad) elements.globalMessage.textContent = error.message;
     }
   }
 
