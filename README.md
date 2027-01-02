@@ -69,7 +69,13 @@ Prerequisites: AWS CLI v2, AWS SAM CLI, Python 3.12, and an AWS profile with per
 
    Replace the stack name and region with your deployment values. The script reads stack outputs, generates the ignored `web/config.js`, uploads the static files, and invalidates CloudFront. The browser client ID is public by design; this is a public OAuth client and has no embedded client secret.
 
-5. Create a user as an administrator. The pool disables self sign-up. Retrieve `UserPoolId` from the stack outputs, then use the AWS Cognito console or `aws cognito-idp admin-create-user` to invite a user. The user must complete the initial password change before signing in.
+5. Create a user as an administrator. The pool disables self sign-up. Retrieve `UserPoolId` from the stack outputs, then invite a user:
+
+   ```powershell
+   aws cognito-idp admin-create-user --user-pool-id USER_POOL_ID --username you@example.com --user-attributes Name=email,Value=you@example.com Name=email_verified,Value=true --region us-east-1
+   ```
+
+   Cognito emails a temporary password. The user changes it at first sign-in.
 6. Open the `FrontendUrl` stack output. Sign in and create a note. Check the CloudWatch dashboard named by the `DashboardName` output.
 
 The static app uses the Cognito hosted login page and exchanges the authorization code with PKCE. Access tokens are kept in `sessionStorage` and cleared on sign-out or API `401` responses. No browser token is written to DynamoDB or application logs.

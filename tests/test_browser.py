@@ -124,3 +124,11 @@ def test_an_item_is_kept_when_the_delete_question_is_declined(page):
     card(page, "Precious").get_by_role("button", name="Delete").click()
 
     expect(card(page, "Precious")).to_be_visible()
+
+
+def test_a_refused_sign_in_says_so_instead_of_showing_nothing(page, url):
+    page.goto(url + "?error=access_denied&error_description=Nope")
+
+    expect(page.get_by_text("Sign-in was not completed.")).to_be_visible()
+    expect(page.get_by_text("Nope")).to_have_count(0)  # Text from the address bar is not shown.
+    assert page.url == url

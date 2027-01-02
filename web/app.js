@@ -65,6 +65,11 @@
 
   async function completeSignIn() {
     const url = new URL(window.location.href);
+    if (url.searchParams.has("error")) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      elements.globalMessage.textContent = "Sign-in was not completed. Please try again.";
+      return;
+    }
     const code = url.searchParams.get("code");
     if (!code) return;
     const suppliedState = url.searchParams.get("state");
